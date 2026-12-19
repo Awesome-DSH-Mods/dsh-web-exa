@@ -426,11 +426,18 @@ test('search times out and reports the configured timeout', async () => {
   const provider = makeProvider({
     settings: resolveSettings({ timeoutMs: 15 }),
     fetchImpl: (_url, init) => new Promise((_resolve, reject) => {
+      // Node's AbortSignal.timeout timer is unref'ed: without another live
+      // handle the test process can exit before the timeout fires.
+      const keepAlive = setTimeout(() => {}, 1000)
+      const finish = (reason) => {
+        clearTimeout(keepAlive)
+        reject(reason)
+      }
       if (init.signal.aborted) {
-        reject(init.signal.reason)
+        finish(init.signal.reason)
         return
       }
-      init.signal.addEventListener('abort', () => { reject(init.signal.reason) }, { once: true })
+      init.signal.addEventListener('abort', () => { finish(init.signal.reason) }, { once: true })
     }),
   })
   const error = await rejection(provider.search({ query: 'q' }))
