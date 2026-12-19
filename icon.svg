@@ -1,0 +1,11 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="dshWebExaMark" x1="7" y1="6" x2="29" y2="30" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#67C7FE" />
+      <stop offset="1" stop-color="#6D5DF6" />
+    </linearGradient>
+  </defs>
+  <circle cx="16" cy="16" r="8.6" stroke="url(#dshWebExaMark)" stroke-width="2.6" />
+  <path d="M22.6 22.6L29 29" stroke="url(#dshWebExaMark)" stroke-width="2.8" stroke-linecap="round" />
+  <path d="M16 10.6L17.35 14.65L21.4 16L17.35 17.35L16 21.4L14.65 17.35L10.6 16L14.65 14.65L16 10.6Z" fill="url(#dshWebExaMark)" opacity="0.85" />
+</svg>

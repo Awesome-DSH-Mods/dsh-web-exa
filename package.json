@@ -1,0 +1,68 @@
+{
+  "name": "dsh-web-exa",
+  "version": "0.1.0",
+  "description": "Exa-backed web search and web fetch providers for DeepSeek Harness, with EXA_API_KEY managed from the plugin's settings card.",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://github.com/Awesome-DSH-Mods/dsh-web-exa#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Awesome-DSH-Mods/dsh-web-exa.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Awesome-DSH-Mods/dsh-web-exa/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "exa",
+    "web-search",
+    "web-fetch"
+  ],
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "provider.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check index.js && node --check provider.js && node --check client.js && node scripts/check.mjs"
+  },
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": "^0.3.0-rc.4"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-credentials": "^0.3.0-rc.4",
+    "@deepseek-ai/dsh-web": "^0.3.0-rc.4",
+    "@deepseek-ai/schemastery": "~3.20.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-api-remotes"
+      ]
+    }
+  }
+}

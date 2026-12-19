@@ -1,0 +1,6 @@
+# dsh-web-exa bundle layer: inserts the Host row that registers Exa as both a
+# search provider and a fetch provider with ctx.web. Provider selection stays
+# in the profile's own layer (Plugins → Web search and fetch).
+- insert:
+    - id: web-exa
+      name: dsh-web-exa

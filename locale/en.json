@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Exa web search and fetch",
+    "description": "Adds Exa as a web search and fetch provider. Save EXA_API_KEY on this plugin's page, then choose Exa for Web search provider and Web fetch provider in Web search and fetch. Search uses Exa's Search API and fetch returns Exa-extracted Markdown; both use Exa credits and require an API key."
+  }
+}
