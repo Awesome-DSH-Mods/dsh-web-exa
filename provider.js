@@ -57,6 +57,9 @@ export const EXA_MAX_URL_LENGTH = 2_048
 /** Attribution header sent on every Exa request. */
 const USER_AGENT = 'deepseek-harness/dsh-web-exa/0.1.0'
 
+/** Printable, whitespace-free ASCII an HTTP header can carry verbatim. */
+const LEGAL_API_KEY = /^[\x21-\x7E]+$/
+
 /** Resolved defaults for every row-config field. */
 export const EXA_CONFIG_DEFAULTS = Object.freeze({
   baseURL: EXA_DEFAULT_BASE_URL,
@@ -462,8 +465,8 @@ export class ExaWebProvider {
         'WEB_PROVIDER_CREDENTIAL_MISSING',
       )
     }
-    if (/[\r\n]/.test(apiKey)) {
-      throw this.#error('The configured Exa API key contains invalid characters.', 'WEB_PROVIDER_ERROR')
+    if (!LEGAL_API_KEY.test(apiKey)) {
+      throw this.#error('The configured Exa API key contains spaces or characters that cannot be sent in an HTTP header.', 'WEB_PROVIDER_ERROR')
     }
     return apiKey
   }

@@ -360,7 +360,14 @@ test('credential read failures and malformed key values surface as provider erro
   })
   const malformedError = await rejection(malformed.search({ query: 'q' }))
   assert.equal(malformedError.code, 'WEB_PROVIDER_ERROR')
-  assert.match(malformedError.message, /invalid characters/)
+  assert.match(malformedError.message, /spaces or characters that cannot be sent in an HTTP header/)
+
+  const internalSpace = makeProvider({
+    resolveApiKey: async () => 'exa key with spaces',
+  })
+  const spaceError = await rejection(internalSpace.search({ query: 'q' }))
+  assert.equal(spaceError.code, 'WEB_PROVIDER_ERROR')
+  assert.match(spaceError.message, /cannot be sent in an HTTP header/)
 })
 
 test('search maps HTTP failures with actionable guidance', async () => {

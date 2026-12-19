@@ -27,6 +27,9 @@ window.__ModuleLoader__.load({
     const KEY_INPUT_ID = 'dsh-web-exa-key'
     const KEY_HINT_ID = 'dsh-web-exa-key-hint'
 
+    /** Printable, whitespace-free ASCII an HTTP header can carry verbatim. */
+    const LEGAL_API_KEY = /^[\x21-\x7E]+$/
+
     const EN = {
       summaryConfigured: 'Exa API key configured',
       summaryMissing: 'Exa API key not configured',
@@ -34,11 +37,15 @@ window.__ModuleLoader__.load({
       loading: 'Checking Exa API key…',
       loadFailed: "Couldn't read the Exa API key state.",
       retry: 'Retry',
-      intro: 'Exa powers both web_search and web_fetch once you select it in Web search and fetch. Create a key at dashboard.exa.ai/api-keys; it is stored in the credential store as EXA_API_KEY.',
+      introBefore: 'Exa powers both web_search and web_fetch once you select it in Web search and fetch. Create a key at ',
+      introLink: 'dashboard.exa.ai/api-keys',
+      introAfter: '. The key is stored in the credential store as EXA_API_KEY.',
       statusConfigured: 'API key configured',
       statusMissing: 'API key not configured',
       sourceStored: 'credential store',
       sourceEnvironment: 'environment',
+      sourceProjectEnv: 'project .env',
+      sourceUserEnv: 'DSH home .env',
       keyLabel: 'Exa API key',
       keyPlaceholder: 'Paste your Exa API key',
       keyHint: 'The value is sent only to Exa and is never shown again after saving.',
@@ -47,115 +54,49 @@ window.__ModuleLoader__.load({
       remove: 'Remove key',
       removing: 'Removing…',
       emptyKey: 'Enter an Exa API key first.',
+      invalidKey: 'The API key contains spaces or characters that cannot be sent in an HTTP header.',
       saved: 'API key saved. Select Exa in Web search and fetch if you have not already.',
       removed: 'API key removed.',
       removedStoredStillEnv: 'Stored key removed. EXA_API_KEY from the environment or a .env file is still active.',
+      removedUnknown: 'Stored key removed, but the current key state could not be read. Reload the page to check again.',
+      managedOutside: 'EXA_API_KEY is supplied by the environment or a .env file. Change or remove it there.',
       saveFailed: 'Could not save the key.',
       removeFailed: 'Could not remove the key.',
-      readOnly: 'This deployment does not allow writing credentials.',
+      readOnly: 'This deployment does not allow writing credentials. Set EXA_API_KEY in the environment or a .env file instead.',
       unknownError: 'Unknown error.',
     }
 
-    const styles = {
-      card: {
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '10px',
-        padding: '4px 0',
-      },
-      intro: {
-        margin: 0,
-        color: 'var(--dsw-alias-label-secondary)',
-        fontSize: '12px',
-        lineHeight: 1.6,
-      },
-      statusRow: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '6px',
-        fontSize: '12px',
-      },
-      dot: {
-        width: '7px',
-        height: '7px',
-        borderRadius: '999px',
-        flex: '0 0 auto',
-      },
-      statusText: {
-        color: 'var(--dsw-alias-label-primary)',
-      },
-      sourceText: {
-        color: 'var(--dsw-alias-label-secondary)',
-      },
-      field: {
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '6px',
-        width: '100%',
-      },
-      label: {
-        fontSize: '12px',
-        fontWeight: 600,
-        color: 'var(--dsw-alias-label-primary)',
-      },
-      input: {
-        width: '100%',
-        boxSizing: 'border-box',
-        padding: '7px 9px',
-        borderRadius: '7px',
-        border: '1px solid var(--dsw-alias-border-l1)',
-        background: 'var(--dsw-alias-bg-layer-2)',
-        color: 'var(--dsw-alias-label-primary)',
-        font: 'inherit',
-        fontSize: '13px',
-      },
-      row: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px',
-        flexWrap: 'wrap',
-      },
-      button: {
-        padding: '7px 12px',
-        borderRadius: '7px',
-        border: '1px solid var(--dsw-alias-border-l1)',
-        background: 'var(--dsw-alias-bg-layer-2)',
-        color: 'var(--dsw-alias-label-primary)',
-        font: 'inherit',
-        fontSize: '13px',
-        cursor: 'pointer',
-      },
-      primaryButton: {
-        padding: '7px 12px',
-        borderRadius: '7px',
-        border: '1px solid var(--dsw-alias-brand-primary)',
-        background: 'var(--dsw-alias-brand-primary)',
-        color: 'var(--dsw-alias-bg-base)',
-        font: 'inherit',
-        fontSize: '13px',
-        fontWeight: 600,
-        cursor: 'pointer',
-      },
-      disabledButton: {
-        opacity: 0.55,
-        cursor: 'default',
-      },
-      hint: {
-        margin: 0,
-        color: 'var(--dsw-alias-label-secondary)',
-        fontSize: '11px',
-        lineHeight: 1.5,
-      },
-      notice: {
-        margin: 0,
-        fontSize: '12px',
-        lineHeight: 1.5,
-      },
-      summary: {
-        color: 'var(--dsw-alias-label-secondary)',
-        fontSize: '12px',
-      },
-    }
+    const CARD_CSS = `
+.dwe-card { display: flex; flex-direction: column; gap: 10px; padding: 4px 0; }
+.dwe-intro { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.6; }
+.dwe-link { color: var(--dsw-alias-link); text-decoration: underline; }
+.dwe-status-row { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.dwe-dot { width: 7px; height: 7px; border-radius: 999px; flex: 0 0 auto; }
+.dwe-dot-on { background: var(--dsw-alias-state-success-primary); }
+.dwe-dot-off { background: var(--dsw-alias-state-warn-primary); }
+.dwe-status-text { color: var(--dsw-alias-label-primary); }
+.dwe-source { color: var(--dsw-alias-label-secondary); }
+.dwe-field { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.dwe-label { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.dwe-input { box-sizing: border-box; width: 100%; height: 34px; padding: 0 12px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-3); font: inherit; font-size: 13px; line-height: 1.5; color: var(--dsw-alias-label-primary); }
+.dwe-input::placeholder { color: var(--dsw-alias-label-tertiary); }
+.dwe-input:focus-visible { outline: none; border-color: var(--dsw-alias-state-business-primary); }
+.dwe-input:disabled { color: var(--dsw-alias-label-tertiary); cursor: default; }
+@media (pointer: coarse) { .dwe-input { font-size: 16px; } }
+.dwe-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dwe-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 10px; border: none; border-radius: var(--dsw-radius-sm); font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; color: var(--dsw-alias-label-primary); background: transparent; }
+.dwe-button:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); }
+.dwe-button:disabled { cursor: not-allowed; opacity: 0.4; }
+.dwe-button-primary { background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-foreground); }
+@media (hover: hover) { .dwe-button-primary:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); } }
+.dwe-button-outline { box-shadow: inset 0 0 0 var(--dsh-hairline-width, 0.5px) var(--dsh-button-outline-color, var(--dsw-alias-border-l3)); }
+@media (hover: hover) { .dwe-button-outline:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); } }
+.dwe-hint { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.5; }
+.dwe-notice { margin: 0; font-size: 12px; line-height: 1.5; }
+.dwe-notice-error { color: var(--dsw-alias-state-error-primary); }
+.dwe-notice-success { color: var(--dsw-alias-state-success-primary); }
+.dwe-notice-info { color: var(--dsw-alias-label-secondary); }
+`
 
     function errorText(error) {
       if (typeof error === 'string') return error
@@ -166,7 +107,15 @@ window.__ModuleLoader__.load({
     function sourceLabel(source, t) {
       if (source === 'file') return t('sourceStored')
       if (source === 'env') return t('sourceEnvironment')
+      if (source === 'project-env') return t('sourceProjectEnv')
+      if (source === 'user-env') return t('sourceUserEnv')
       return source
+    }
+
+    function noticeClass(kind) {
+      if (kind === 'error') return 'dwe-notice dwe-notice-error'
+      if (kind === 'success') return 'dwe-notice dwe-notice-success'
+      return 'dwe-notice dwe-notice-info'
     }
 
     /**
@@ -207,12 +156,22 @@ window.__ModuleLoader__.load({
         }
       }, [api, subscribe, reloadCount])
 
+      const retry = () => {
+        setStatus({ phase: 'loading' })
+        setNotice(null)
+        setReloadCount(count => count + 1)
+      }
+
       const save = async () => {
         if (busy !== null) return
         setNotice(null)
         const value = draft.trim()
         if (value === '') {
           setNotice({ kind: 'error', text: t('emptyKey') })
+          return
+        }
+        if (!LEGAL_API_KEY.test(value)) {
+          setNotice({ kind: 'error', text: t('invalidKey') })
           return
         }
         setBusy('saving')
@@ -239,7 +198,9 @@ window.__ModuleLoader__.load({
         }
         const next = await api.describeKey()
         setBusy(null)
-        if (next.ok && next.configured) {
+        if (!next.ok) {
+          setNotice({ kind: 'info', text: t('removedUnknown') })
+        } else if (next.configured) {
           setNotice({ kind: 'success', text: t('removedStoredStillEnv') })
         } else {
           setNotice({ kind: 'success', text: t('removed') })
@@ -248,93 +209,96 @@ window.__ModuleLoader__.load({
       }
 
       if (view === 'summary') {
-        if (status.phase === 'loading') return h('span', { style: styles.summary }, '')
-        if (status.phase === 'failed') return h('span', { style: styles.summary }, t('summaryUnknown'))
-        return h('span', { style: styles.summary }, status.configured === true ? t('summaryConfigured') : t('summaryMissing'))
+        const style = { color: 'var(--dsw-alias-label-secondary)', fontSize: '12px' }
+        if (status.phase === 'loading') return h('span', { style }, '')
+        if (status.phase === 'failed') return h('span', { style }, t('summaryUnknown'))
+        return h('span', { style }, status.configured === true ? t('summaryConfigured') : t('summaryMissing'))
       }
 
       if (status.phase === 'loading') {
-        return h('p', { style: styles.hint }, t('loading'))
+        return h(React.Fragment, null,
+          h('style', { key: 'dwe-style' }, CARD_CSS),
+          h('p', { className: 'dwe-hint', 'aria-busy': 'true' }, t('loading')))
       }
 
       if (status.phase === 'failed') {
-        return h('div', { style: styles.card },
-          h('p', {
-            style: { ...styles.notice, color: 'var(--dsw-alias-state-error-primary)' },
-            role: 'status',
-          }, `${t('loadFailed')} ${status.error}`),
-          h('div', { style: styles.row },
-            h('button', {
-              type: 'button',
-              style: styles.button,
-              onClick: () => { setReloadCount(count => count + 1) },
-            }, t('retry'))))
+        return h(React.Fragment, null,
+          h('style', { key: 'dwe-style' }, CARD_CSS),
+          h('div', { className: 'dwe-card' },
+            h('p', { className: 'dwe-notice dwe-notice-error', role: 'status' }, `${t('loadFailed')} ${status.error}`),
+            h('div', { className: 'dwe-row' },
+              h('button', { type: 'button', className: 'dwe-button dwe-button-outline', onClick: retry }, t('retry')))))
       }
 
       const configured = status.configured === true
       const writable = status.writable !== false
       const disabled = busy !== null || !writable
       const source = status.source === undefined ? undefined : sourceLabel(status.source, t)
+      const removable = configured && (status.source === undefined || status.source === 'file')
+      const managedOutside = configured && !removable
 
-      return h('div', { style: styles.card },
-        h('p', { style: styles.intro }, t('intro')),
-        h('div', { style: styles.statusRow },
-          h('span', {
-            style: {
-              ...styles.dot,
-              background: configured ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-state-idle-primary)',
-            },
-            'aria-hidden': 'true',
-          }),
-          h('span', { style: styles.statusText, role: 'status' }, configured ? t('statusConfigured') : t('statusMissing')),
-          configured && source !== undefined ? h('span', { style: styles.sourceText }, `(${source})`) : null),
-        h('div', { style: styles.field },
-          h('label', { style: styles.label, htmlFor: KEY_INPUT_ID }, t('keyLabel')),
-          h('input', {
-            id: KEY_INPUT_ID,
-            type: 'password',
-            style: styles.input,
-            value: draft,
-            placeholder: t('keyPlaceholder'),
-            autoComplete: 'off',
-            spellCheck: false,
-            disabled,
-            'aria-describedby': KEY_HINT_ID,
-            onChange: event => { setDraft(event.target.value) },
-            onKeyDown: event => {
-              if (event.key === 'Enter' && !disabled) {
-                event.preventDefault()
-                void save()
-              }
-            },
-          })),
-        h('div', { style: styles.row },
-          h('button', {
-            type: 'button',
-            style: { ...styles.primaryButton, ...(disabled ? styles.disabledButton : {}) },
-            disabled,
-            onClick: () => { void save() },
-          }, busy === 'saving' ? t('saving') : t('save')),
-          h('button', {
-            type: 'button',
-            style: { ...styles.button, ...(disabled || !configured ? styles.disabledButton : {}) },
-            disabled: disabled || !configured,
-            onClick: () => { void remove() },
-          }, busy === 'removing' ? t('removing') : t('remove'))),
-        h('p', { id: KEY_HINT_ID, style: styles.hint }, t('keyHint')),
-        !writable ? h('p', { style: styles.hint }, t('readOnly')) : null,
-        notice === null
-          ? null
-          : h('p', {
-            role: 'status',
-            'aria-live': 'polite',
-            style: {
-              ...styles.notice,
-              color: notice.kind === 'error'
-                ? 'var(--dsw-alias-state-error-primary)'
-                : 'var(--dsw-alias-state-success-primary)',
-            },
-          }, notice.text))
+      return h(React.Fragment, null,
+        h('style', { key: 'dwe-style' }, CARD_CSS),
+        h('div', { className: 'dwe-card' },
+          h('p', { className: 'dwe-intro' },
+            t('introBefore'),
+            h('a', {
+              className: 'dwe-link',
+              href: 'https://dashboard.exa.ai/api-keys',
+              target: '_blank',
+              rel: 'noopener noreferrer',
+            }, t('introLink')),
+            t('introAfter')),
+          h('div', { className: 'dwe-status-row' },
+            h('span', {
+              className: `dwe-dot ${configured ? 'dwe-dot-on' : 'dwe-dot-off'}`,
+              'aria-hidden': 'true',
+            }),
+            h('span', { className: 'dwe-status-text', role: 'status' }, configured ? t('statusConfigured') : t('statusMissing')),
+            configured && source !== undefined ? h('span', { className: 'dwe-source' }, `(${source})`) : null),
+          h('div', { className: 'dwe-field' },
+            h('label', { className: 'dwe-label', htmlFor: KEY_INPUT_ID }, t('keyLabel')),
+            h('input', {
+              id: KEY_INPUT_ID,
+              className: 'dwe-input',
+              type: 'password',
+              value: draft,
+              placeholder: t('keyPlaceholder'),
+              autoComplete: 'off',
+              spellCheck: false,
+              disabled,
+              'aria-describedby': KEY_HINT_ID,
+              onChange: event => { setDraft(event.target.value) },
+              onKeyDown: event => {
+                if (event.key === 'Enter' && !disabled) {
+                  event.preventDefault()
+                  void save()
+                }
+              },
+            })),
+          h('div', { className: 'dwe-row' },
+            h('button', {
+              type: 'button',
+              className: 'dwe-button dwe-button-primary',
+              disabled,
+              onClick: () => { void save() },
+            }, busy === 'saving' ? t('saving') : t('save')),
+            h('button', {
+              type: 'button',
+              className: 'dwe-button dwe-button-outline',
+              disabled: disabled || !removable,
+              onClick: () => { void remove() },
+            }, busy === 'removing' ? t('removing') : t('remove'))),
+          h('p', { id: KEY_HINT_ID, className: 'dwe-hint' }, t('keyHint')),
+          managedOutside ? h('p', { className: 'dwe-hint' }, t('managedOutside')) : null,
+          !writable ? h('p', { className: 'dwe-hint' }, t('readOnly')) : null,
+          notice === null
+            ? null
+            : h('p', {
+              role: 'status',
+              'aria-live': 'polite',
+              className: noticeClass(notice.kind),
+            }, notice.text)))
     }
 
     /**
@@ -378,6 +342,7 @@ window.__ModuleLoader__.load({
         async saveKey(value) {
           const key = typeof value === 'string' ? value.trim() : ''
           if (key === '') return { ok: false, error: t('emptyKey') }
+          if (!LEGAL_API_KEY.test(key)) return { ok: false, error: t('invalidKey') }
           try {
             const response = await credentials.set(API_KEY_REF, key)
             if (!response || response.ok !== true) {
@@ -406,19 +371,25 @@ window.__ModuleLoader__.load({
         listeners.add(listener)
         return () => { listeners.delete(listener) }
       }
+      const notify = () => {
+        for (const listener of [...listeners]) {
+          try {
+            listener()
+          } catch {
+            // One stale card listener must not block the others.
+          }
+        }
+      }
 
       ctx.effect(
         () => ctx.remote.$on('credentials/reference-updated', (ref) => {
-          if (ref !== API_KEY_REF) return
-          for (const listener of [...listeners]) {
-            try {
-              listener()
-            } catch {
-              // One stale card listener must not block the others.
-            }
-          }
+          if (ref === API_KEY_REF) notify()
         }),
         'dsh-web-exa: credential invalidations',
+      )
+      ctx.effect(
+        () => ctx.on('connection/reset', notify),
+        'dsh-web-exa: reconnect refresh',
       )
 
       const cardProps = { api, subscribe, translate: t }

@@ -48,6 +48,7 @@ function createClientFixture(credentialsImpl) {
   const effects = []
   let referenceListener
   let referenceListenerRemoved = false
+  let connectionResetListener
 
   const credentials = credentialsImpl ?? {
     async describe() { return { ok: true, value: {} } },
@@ -66,6 +67,13 @@ function createClientFixture(credentialsImpl) {
           referenceListener = undefined
         }
       },
+    },
+    on(event, listener) {
+      assert.equal(event, 'connection/reset')
+      connectionResetListener = listener
+      return () => {
+        connectionResetListener = undefined
+      }
     },
     locale: {
       register(namespace, dictionaries) {
@@ -104,6 +112,7 @@ function createClientFixture(credentialsImpl) {
     effects,
     getReferenceListener() { return referenceListener },
     wasReferenceListenerRemoved() { return referenceListenerRemoved },
+    getConnectionResetListener() { return connectionResetListener },
   }
 }
 
@@ -144,8 +153,10 @@ test('registers English UI copy and listens for EXA_API_KEY invalidation', () =>
   assert.equal(fixture.localeDictionaries.save, 'Save key')
   assert.equal(fixture.localeDictionaries.emptyKey, 'Enter an Exa API key first.')
   assert.ok(fixture.effects.some(effect => effect.label === 'dsh-web-exa: credential invalidations'))
+  assert.ok(fixture.effects.some(effect => effect.label === 'dsh-web-exa: reconnect refresh'))
   const listener = fixture.getReferenceListener()
   assert.equal(typeof listener, 'function')
+  assert.equal(typeof fixture.getConnectionResetListener(), 'function')
 })
 
 test('describes the credential without exposing a value', async () => {
@@ -191,6 +202,13 @@ test('saveKey trims input, rejects blanks, and surfaces remote failures', async 
   assert.deepEqual(plain(await injected.api.saveKey('  exa-secret  ')), { ok: true })
   assert.deepEqual(writes, [['EXA_API_KEY', 'exa-secret']])
 
+  const invalid = await injected.api.saveKey('exa key with spaces')
+  assert.deepEqual(plain(invalid), {
+    ok: false,
+    error: 'The API key contains spaces or characters that cannot be sent in an HTTP header.',
+  })
+  assert.deepEqual(writes, [['EXA_API_KEY', 'exa-secret']])
+
   nextSet = { ok: false, error: 'disk full' }
   assert.deepEqual(plain(await injected.api.saveKey('another')), { ok: false, error: 'disk full' })
 })
@@ -229,4 +247,9 @@ test('subscriptions are notified only for EXA_API_KEY updates and can unsubscrib
   unsubscribe()
   listener('EXA_API_KEY')
   assert.deepEqual(calls, ['refreshed'])
+
+  const second = injected.subscribe(() => { calls.push('reset') })
+  fixture.getConnectionResetListener()()
+  assert.deepEqual(calls, ['refreshed', 'reset'])
+  second()
 })
