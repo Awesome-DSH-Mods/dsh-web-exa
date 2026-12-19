@@ -27,10 +27,8 @@ require(manifest.dsh?.client?.immediately === true, 'dsh.client.immediately must
 require(Array.isArray(manifest.dsh?.client?.inject) && manifest.dsh.client.inject.length > 0, 'dsh.client.inject must list the UI packages it extends')
 require(manifest.engines?.dsh === '^0.3.0-rc.4', 'engines.dsh must target the verified ^0.3.0-rc.4 line')
 require(manifest.engines?.node === '>=22.19.0', 'engines.node must declare >=22.19.0')
-require(manifest.peerDependencies?.['@deepseek-ai/dsh-web'] !== undefined, 'peerDependencies must declare @deepseek-ai/dsh-web')
-require(manifest.peerDependencies?.['@deepseek-ai/dsh-credentials'] !== undefined, 'peerDependencies must declare @deepseek-ai/dsh-credentials')
-require(manifest.peerDependencies?.['@deepseek-ai/schemastery'] !== undefined, 'peerDependencies must declare @deepseek-ai/schemastery')
 require(manifest.dependencies === undefined, 'package.json should have no runtime npm dependencies')
+require(manifest.peerDependencies === undefined, 'package.json should have no peer dependencies (profile bundles resolve no host modules)')
 
 const listedFiles = manifest.files ?? []
 for (const expected of ['index.js', 'provider.js', 'client.js', 'cordis.patch.yml', 'locale/*.json', 'icon.svg', 'README.md', 'LICENSE']) {
@@ -71,10 +69,11 @@ require(!/from\s+['"]@deepseek-ai\//.test(provider), 'provider.js must remain ho
 require(!/console\.(log|warn|error)/.test(provider), 'provider.js must not log')
 
 const host = await readFile(resolve(root, 'index.js'), 'utf8')
-require(host.includes("from '@deepseek-ai/dsh-web'"), 'index.js must use the host WebError')
-require(host.includes("from '@deepseek-ai/dsh-credentials'"), 'index.js must resolve credentials through the host seam')
+require(!/from\s+['"]@deepseek-ai\//.test(host), 'index.js must be host-free so profile installs resolve no host modules')
+require(!/\brequire\(/.test(host), 'index.js must not require host modules')
 require(host.includes('registerSearchProvider'), 'index.js must register a search provider')
 require(host.includes('registerFetchProvider'), 'index.js must register a fetch provider')
+require(host.includes('credentials.resolve') && host.includes('credentials.describe'), 'index.js must use the credential service for the key')
 
 const client = await readFile(resolve(root, 'client.js'), 'utf8')
 require(!/#[0-9a-fA-F]{3,8}\b/.test(client), 'client.js must not hard-code hex colors')
